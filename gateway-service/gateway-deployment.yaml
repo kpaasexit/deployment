@@ -1,0 +1,57 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: spring-gateway-deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: spring-gateway
+  template:
+    metadata:
+      labels:
+        app: spring-gateway
+    spec:
+      serviceAccountName: spring-gateway-sa
+      securityContext:
+        fsGroup: 2000
+      volumes:
+        - name: file-storage
+          persistentVolumeClaim:
+            claimName: nas-pvc
+      containers:
+        - name: spring-gateway-container
+          image: leesy010504/exit-gateway-service:1.0.7
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: "prod"
+            - name: SPRING_CLOUD_KUBERNETES_CONFIG_FAIL_FAST
+              value: "true"
+            - name: LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_BOOT_CONTEXT_CONFIG
+              value: "DEBUG"
+            - name: SPRING_APPLICATION_JSON
+              valueFrom:
+                secretKeyRef:
+                  name: gateway-secret
+                  key: SPRING_APPLICATION_JSON
+          ports:
+            - containerPort: 8080
+          volumeMounts:
+            - name: file-storage
+              mountPath: /app/data/files
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+            initialDelaySeconds: 60
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            initialDelaySeconds: 60
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
