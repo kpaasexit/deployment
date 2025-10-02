@@ -1,0 +1,53 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gateway-config
+data:
+  application.yml: |-
+    server:
+      port: 8080
+
+    management:
+      endpoints:
+        web:
+          exposure:
+            include: health,info,refresh
+      endpoint:
+        refresh:
+          enabled: true
+        health:
+          probes:
+            enabled: true
+
+    eureka:
+      client:
+        enabled: false
+
+    spring:
+      data:
+        redis:
+          host: redis-service
+          port: 6379
+          database: 0
+          timeout: 3s
+          lettuce:
+            pool:
+              max-active: 8
+              max-idle: 8
+              min-idle: 0
+              max-wait: 2s
+
+    grpc:
+      client:
+        user-service:
+          address: user-service:9090
+          negotiation-type: plaintext
+        question-service:
+          address: question-service:9091
+          negotiation-type: plaintext
+        quiz-service:
+          address: quiz-service:9092
+          negotiation-type: plaintext
+        magazine-service:
+          address: magazine-service:9093
+          negotiation-type: plaintext
