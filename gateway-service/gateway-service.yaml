@@ -3,11 +3,11 @@ kind: Service
 metadata:
   name: spring-gateway-service
   labels:
-    app: spring-gateway
+    app: gateway
 spec:
   type: ClusterIP
   selector:
-    app: spring-gateway
+    app: gateway
   ports:
     - name: http
       protocol: TCP

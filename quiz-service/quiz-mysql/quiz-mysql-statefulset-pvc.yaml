@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: quiz-mysql
+spec:
+  selector:
+    matchLabels:
+      app: quiz-mysql
+  serviceName: quiz-mysql-headless-service
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: quiz-mysql
+    spec:
+      securityContext:
+          runAsUser: 101
+          runAsGroup: 101
+          fsGroup: 101
+          fsGroupChangePolicy: "OnRootMismatch"
+      nodeSelector:
+        kubernetes.io/hostname: kpaas-contest-9.worker01
+      containers:
+      - name: quiz-mysql
+        image: mysql:8.0
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "128Mi"
+          limits:
+            cpu: "300m"
+            memory: "512Mi"
+        ports:
+        - containerPort: 3306
+          name: quiz-mysql
+        envFrom:
+        - secretRef:
+            name: quiz-mysql-secret
+        volumeMounts:
+        - name: quiz-mysql-data
+          mountPath: /var/lib/mysql
+  
+  volumeClaimTemplates:
+  - metadata:
+      name: quiz-mysql-data
+    spec:
+      accessModes: [ "ReadWriteOnce" ]
+      storageClassName: "ktc-nfs-client" 
+      resources:
+        requests:
+          storage: 5Gi

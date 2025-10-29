@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: files-nginx-conf
+  namespace: default
+data:
+  files.conf: |
+    server {
+      listen 8080;
+
+      location /files/ {
+        alias /app/data/files/;
+        autoindex off;
+        try_files $uri =404;
+      }
+
+      location = /health { return 200; }
+    }

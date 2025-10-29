@@ -1,16 +1,16 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: spring-gateway-deployment
+  name: gateway-deployment
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
-      app: spring-gateway
+      app: gateway
   template:
     metadata:
       labels:
-        app: spring-gateway
+        app: gateway
     spec:
       serviceAccountName: spring-gateway-sa
       securityContext:
@@ -19,9 +19,11 @@ spec:
         - name: file-storage
           persistentVolumeClaim:
             claimName: nas-pvc
+      nodeSelector:
+        kubernetes.io/hostname: kpaas-contest-9.worker01
       containers:
         - name: spring-gateway-container
-          image: leesy010504/exit-gateway-service:1.0.7
+          image: taeyoungkims/gateway:1.0.67
           env:
             - name: SPRING_PROFILES_ACTIVE
               value: "prod"
@@ -29,6 +31,10 @@ spec:
               value: "true"
             - name: LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_BOOT_CONTEXT_CONFIG
               value: "DEBUG"
+            - name: SPRING_CONFIG_IMPORT
+              value: "kubernetes:,kubernetes:secrets"
+            - name: SPRING_CLOUD_KUBERNETES_CONFIG_NAME
+              value: "gateway-config"
             - name: SPRING_APPLICATION_JSON
               valueFrom:
                 secretKeyRef:
@@ -43,7 +49,7 @@ spec:
             httpGet:
               path: /actuator/health/readiness
               port: 8080
-            initialDelaySeconds: 60
+            initialDelaySeconds: 150
             periodSeconds: 10
             timeoutSeconds: 5
             failureThreshold: 3
@@ -51,7 +57,7 @@ spec:
             httpGet:
               path: /actuator/health/liveness
               port: 8080
-            initialDelaySeconds: 60
+            initialDelaySeconds: 180
             periodSeconds: 20
             timeoutSeconds: 5
             failureThreshold: 3

@@ -1,0 +1,39 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: pv-magazine-mysql-0
+  labels:
+    app: magazine-mysql
+    pvset: magazine-mysql-0
+spec:
+  capacity:
+    storage: 5Gi
+  accessModes: ["ReadWriteOnce"]
+  persistentVolumeReclaimPolicy: Retain
+  mountOptions:
+    - nfsvers=3
+    - tcp
+    - noatime
+    - rsize=131072
+    - wsize=131072
+  nfs:
+    server: 172.25.2.144
+    path: /share_cd2e58bc_e9f2_472c_bc2e_835332d49085/default-magazine-mysql-data-magazine-mysql-0
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: magazine-mysql-data-magazine-mysql-0
+  namespace: default
+  labels:
+    app: magazine-mysql
+    pvset: magazine-mysql-0
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 5Gi
+  storageClassName: ""
+  selector:
+    matchLabels:
+      pvset: magazine-mysql-0

@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: static-file
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: static-file
+  template:
+    metadata:
+      labels:
+        app: static-file
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: kpaas-contest-9.worker01
+      containers:
+        - name: web
+          image: docker.io/leesy010504/house-it-frontend:1.0.15
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "200m"
+              memory: "256Mi"
+          volumeMounts:
+            - name: runtime-config
+              mountPath: /usr/share/nginx/html/env-config.js
+              subPath: env-config.js
+      volumes:
+        - name: runtime-config
+          configMap:
+            name: static-config
+            items:
+              - key: env-config.js
+                path: env-config.js
+

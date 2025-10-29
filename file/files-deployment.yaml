@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: files
+  namespace: default
+  labels: { app: files }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: files }
+  template:
+    metadata:
+      labels: { app: files }
+    spec:
+      containers:
+      - name: nginx
+        image: nginx:1.27-alpine
+        ports:
+        - containerPort: 8080
+          name: http
+        volumeMounts:
+        - name: conf
+          mountPath: /etc/nginx/conf.d
+        - name: nas
+          mountPath: /app/data/files
+          readOnly: true
+      nodeSelector:
+        kubernetes.io/hostname: kpaas-contest-9.worker01
+      volumes:
+      - name: conf
+        configMap:
+          name: files-nginx-conf
+          items:
+          - key: files.conf
+            path: files.conf
+      - name: nas
+        persistentVolumeClaim:
+          claimName: nas-pvc
+

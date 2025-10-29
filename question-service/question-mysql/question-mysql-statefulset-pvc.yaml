@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: question-mysql
+spec:
+  selector:
+    matchLabels:
+      app: question-mysql
+  serviceName: question-mysql-headless-service
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: question-mysql
+    spec:
+      securityContext:
+          runAsUser: 101
+          runAsGroup: 101
+          fsGroup: 101
+          fsGroupChangePolicy: "OnRootMismatch"
+      nodeSelector:
+        kubernetes.io/hostname: kpaas-contest-9.worker01
+      containers:
+      - name: question-mysql
+        image: mysql:8.0
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "128Mi"
+          limits:
+            cpu: "300m"
+            memory: "512Mi"
+        ports:
+        - containerPort: 3306
+          name: question-mysql
+        envFrom:
+        - secretRef:
+            name: question-mysql-secret
+        volumeMounts:
+        - name: question-mysql-data
+          mountPath: /var/lib/mysql
+  
+  volumeClaimTemplates:
+  - metadata:
+      name: question-mysql-data
+    spec:
+      accessModes: [ "ReadWriteOnce" ]
+      storageClassName: "ktc-nfs-client" 
+      resources:
+        requests:
+          storage: 5Gi
