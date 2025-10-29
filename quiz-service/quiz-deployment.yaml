@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: quiz-deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: quiz
+  template:
+    metadata:
+      labels:
+        app: quiz
+    spec:
+      serviceAccountName: quiz-sa
+      securityContext:
+        fsGroup: 2000
+      nodeSelector:
+        kubernetes.io/hostname: kpaas-contest-9.worker01
+      containers:
+        - name: quiz-container
+          image: taeyoungkims/quiz:1.0.34
+          imagePullPolicy: IfNotPresent
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "128Mi"
+            limits:
+              cpu: "400m"
+              memory: "512Mi"
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: "prod"
+            - name: SPRING_CLOUD_KUBERNETES_CONFIG_FAIL_FAST
+              value: "true"
+            - name: LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_BOOT_CONTEXT_CONFIG
+              value: "DEBUG"
+            - name: SPRING_CONFIG_IMPORT
+              value: "kubernetes:,kubernetes:secrets"
+            - name: SPRING_CLOUD_KUBERNETES_CONFIG_NAME
+              value: "quiz-config"
+            - name: SPRING_APPLICATION_JSON
+              valueFrom:
+                secretKeyRef:
+                  name: quiz-secret
+                  key: SPRING_APPLICATION_JSON
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: grpc
+              containerPort: 9090
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+            initialDelaySeconds: 120
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            initialDelaySeconds: 150
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3

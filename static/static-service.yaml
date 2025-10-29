@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: static-file
+  namespace: default
+spec:
+  type: ClusterIP
+  selector: { app: static-file }
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80

@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: magazine-mysql
+spec:
+  selector:
+    matchLabels:
+      app: magazine-mysql
+  serviceName: magazine-mysql-headless-service
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: magazine-mysql
+    spec:
+      securityContext:
+        runAsUser: 101
+        runAsGroup: 101
+        fsGroup: 101
+        fsGroupChangePolicy: "OnRootMismatch"
+      nodeSelector:
+        kubernetes.io/hostname: kpaas-contest-9.worker01
+      containers:
+      - name: magazine-mysql
+        image: mysql:8.0
+        ports:
+        - containerPort: 3306
+          name: magazine-mysql
+        envFrom:
+        - secretRef:
+            name: magazine-mysql-secret
+        volumeMounts:
+        - name: magazine-mysql-data
+          mountPath: /var/lib/mysql
+  
+  volumeClaimTemplates:
+  - metadata:
+      name: magazine-mysql-data
+    spec:
+      accessModes: [ "ReadWriteOnce" ]
+      storageClassName: "" 
+      resources:
+        requests:
+          storage: 5Gi

@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: ai-qdrant
+spec:
+  serviceName: ai-qdrant-headless
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ai-qdrant
+  template:
+    metadata:
+      labels:
+        app: ai-qdrant
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values: ["kpaas-contest-9.worker01"]
+      containers:
+        - name: qdrant
+          image: qdrant/qdrant:latest
+          ports:
+            - { name: http,    containerPort: 6333 }
+            - { name: grpc,    containerPort: 6334 }
+            - { name: cluster, containerPort: 6335 }
+          env:
+            - { name: QDRANT__LOG_LEVEL, value: "INFO" }
+            - { name: QDRANT__SERVICE__HTTP_PORT, value: "6333" }
+            - { name: QDRANT__SERVICE__GRPC_PORT, value: "6334" }
+            # - 다중 레플리카 사용시
+            # - { name: QDRANT__CLUSTER__ENABLED, value: "true" }
+            # - { name: QDRANT__CLUSTER__P2P__PORT, value: "6335" }
+          volumeMounts:
+            - name: data
+              mountPath: /qdrant/storage
+          readinessProbe:
+            tcpSocket: { port: 6333 }
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket: { port: 6333 }
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: "200m"
+              memory: "1Gi"
+            limits:
+              cpu: "2000m"
+              memory: "4Gi"
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: qdrant-hostpath   
+        resources:
+          requests:
+            storage: 10Gi
+

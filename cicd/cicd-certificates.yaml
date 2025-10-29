@@ -1,0 +1,51 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: jenkins-certificate
+  namespace: cicd
+spec:
+  secretName: jenkins-tls-secret
+  dnsNames:
+  - jenkins.210-178-1-144.nip.io
+  issuerRef:
+    name: letsencrypt-prod
+    kind: ClusterIssuer
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: gitlab-certificate
+  namespace: cicd
+spec:
+  secretName: gitlab-tls-secret
+  dnsNames:
+  - gitlab.210-178-1-144.nip.io
+  issuerRef:
+    name: letsencrypt-prod
+    kind: ClusterIssuer
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: nexus-web-certificate
+  namespace: cicd
+spec:
+  secretName: nexus-tls-secret
+  dnsNames:
+  - nexus.210-178-1-144.nip.io
+  issuerRef:
+    name: letsencrypt-prod
+    kind: ClusterIssuer
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: nexus-docker-certificate
+  namespace: cicd
+spec:
+  secretName: nexus-docker-tls-secret
+  dnsNames:
+  - nexus-docker.210-178-1-144.nip.io
+  issuerRef:
+    name: letsencrypt-prod
+    kind: ClusterIssuer

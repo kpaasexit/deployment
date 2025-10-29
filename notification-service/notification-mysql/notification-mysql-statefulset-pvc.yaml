@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: notification-mysql
+spec:
+  selector:
+    matchLabels:
+      app: notification-mysql
+  serviceName: notification-mysql-headless-service
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: notification-mysql
+    spec:
+      securityContext:
+          runAsUser: 101
+          runAsGroup: 101
+          fsGroup: 101
+          fsGroupChangePolicy: "OnRootMismatch"
+      nodeSelector:
+        kubernetes.io/hostname: kpaas-contest-9.worker01
+      containers:
+      - name: notification-mysql
+        image: mysql:8.0
+        ports:
+        - containerPort: 3306
+          name: noti-mysql
+        envFrom:
+        - secretRef:
+            name: notification-mysql-secret
+        volumeMounts:
+        - name: notification-mysql-data
+          mountPath: /var/lib/mysql
+  
+  volumeClaimTemplates:
+  - metadata:
+      name: notification-mysql-data
+    spec:
+      accessModes: [ "ReadWriteOnce" ]
+      storageClassName: "ktc-nfs-client" 
+      resources:
+        requests:
+          storage: 5Gi

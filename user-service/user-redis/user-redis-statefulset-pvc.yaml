@@ -1,0 +1,89 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: user-redis
+spec:
+  selector:
+    matchLabels:
+      app: user-redis
+  serviceName: user-redis-service
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: user-redis
+    spec:
+      securityContext:
+        fsGroup: 999
+        fsGroupChangePolicy: "OnRootMismatch"
+      nodeSelector:
+        kubernetes.io/hostname: kpaas-contest-9.worker01
+      initContainers:
+      - name: init-permissions
+        image: busybox:latest
+        command:
+        - sh
+        - -c
+        - |
+          find /data -mindepth 1 -maxdepth 1 ! -name '.snapshot' -exec chown -R 999:999 {} + 2>/dev/null || true
+          find /data -mindepth 1 -maxdepth 1 ! -name '.snapshot' -exec chmod -R 755 {} + 2>/dev/null || true
+          chown 999:999 /data 2>/dev/null || true
+          chmod 755 /data 2>/dev/null || true
+        securityContext:
+          runAsUser: 0
+        volumeMounts:
+        - name: user-redis-data
+          mountPath: /data
+      containers:
+      - name: user-redis
+        image: redis:7-alpine
+        securityContext:
+          runAsUser: 999
+          runAsGroup: 999
+          runAsNonRoot: true
+        ports:
+        - containerPort: 6379
+        command:
+        - "sh"
+        - "-c"
+        - |
+          redis-server \
+            --appendonly yes \
+            --save "" \
+            --appendfsync everysec \
+            --dir /data
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "200m"
+        readinessProbe:
+          exec:
+            command:
+            - sh
+            - -c
+            - redis-cli ping
+          initialDelaySeconds: 15
+          periodSeconds: 10
+        livenessProbe:
+          exec:
+            command:
+            - sh
+            - -c
+            - redis-cli ping
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        volumeMounts:
+        - name: user-redis-data
+          mountPath: /data
+  volumeClaimTemplates:
+  - metadata:
+      name: user-redis-data
+    spec:
+      accessModes: [ "ReadWriteOnce" ]
+      storageClassName: "ktc-nfs-client"
+      resources:
+        requests:
+          storage: 1Gi
